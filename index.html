@@ -67,11 +67,6 @@ $('scanBox').addEventListener('click',e=>{if(e.target.closest('button'))return;s
 $('scanBox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();startCamera()}});
 $('stopCamera').addEventListener('click',stopCamera);
 $('pendingTab').addEventListener('click',()=>{mode='pending';render()});$('scannedTab').addEventListener('click',()=>{mode='scanned';render()});
-$('adminToggle').addEventListener('click',()=>{$('adminPanel').classList.toggle('show');$('awbInput').value=awbs.join('\n')});
-$('closeAdmin').addEventListener('click',()=>$('adminPanel').classList.remove('show'));
-$('saveAwbs').addEventListener('click',()=>{const parsed=$('awbInput').value.split(/[\n,;]+/).map(clean).filter(Boolean);awbs=[...new Set(parsed)];save();render();setStatus(awbs.length+' AWB numbers saved.');$('adminPanel').classList.remove('show')});
-$('clearAwbs').addEventListener('click',()=>{if(!confirm('Admin AWB list remove karein? Scanned history safe rahegi.'))return;awbs=[];save();render();$('awbInput').value='';setStatus('Admin AWB list removed.')});
-$('resetScans').addEventListener('click',()=>{if(!confirm('Scanned history reset karein?'))return;scans=[];save();render();setStatus('Scanned history reset ho gayi.')});
 $('proceed').addEventListener('click',()=>{const pending=awbs.filter(x=>!isScanned(x)).length;setStatus('Scanned: '+scans.length+' | Pending: '+pending+' | Total admin AWBs: '+awbs.length);mode='scanned';render()});
 window.addEventListener('pagehide',()=>{if(scanner&&running)scanner.stop().catch(()=>{})});
 render();
