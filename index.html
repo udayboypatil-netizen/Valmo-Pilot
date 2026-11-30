@@ -37,7 +37,7 @@ function render(){
  const items=mode==='pending'?awbs.filter(x=>!isScanned(x)).map(code=>({code,pending:true})):scans.slice().sort((a,b)=>new Date(b.scanned_at)-new Date(a.scanned_at)).map(x=>({code:x.awb,pending:false}));
  const list=$('parcelList');list.replaceChildren();
  if(!items.length){const e=document.createElement('div');e.className='empty';e.textContent=mode==='pending'?'No pending AWB numbers. Admin panel se AWB add karein.':'No parcels scanned yet.';list.append(e);return}
- items.forEach(item=>{const row=document.createElement('div');row.className='parcel '+(item.pending?'pending':'');const mark=document.createElement('span');mark.className='mark';mark.textContent=item.pending?'▣':'✓';const val=document.createElement('span');val.className='awb';val.textContent=item.code;row.append(mark,val);list.append(row)});
+ items.forEach(item=>{const row=document.createElement('div');row.className='parcel '+(item.pending?'pending':'');const mark=document.createElement('span');mark.className='mark';mark.textContent=item.pending?'▣':'✓';const val=document.createElement('span');val.className='awb';val.textContent=item.code;row.append(mark,val);if(!item.pending){const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Delete';del.setAttribute('aria-label','Delete scanned '+item.code);del.addEventListener('click',()=>removeScanned(item.code));row.append(del)}list.append(row)});
 }
 function status(t){$('status').textContent=t}
 async function refresh(){
@@ -48,6 +48,7 @@ async function refresh(){
  if(a.error||s.error){status('Database connection issue. Internet check karein.');return}
  awbs=(a.data||[]).map(x=>x.awb);scans=s.data||[];render();
 }
+async function removeScanned(code){if(!confirm('Scanned entry '+code+' ko list se delete karna hai?'))return;status('Deleting '+code+'...');const {error}=await sb.from('valmo_scans').delete().eq('awb',code);if(error){status('Delete failed: '+error.message);return}await refresh();status('Scanned entry deleted: '+code)}
 async function recordScan(decoded){
  const code=clean(decoded);if(!code)return;
  const now=Date.now();if(code===lastCode&&now-lastTime<1800)return;lastCode=code;lastTime=now;
