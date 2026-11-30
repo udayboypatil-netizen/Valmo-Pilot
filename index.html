@@ -62,17 +62,17 @@ async function recordScan(decoded){
 async function startCamera(){
  if(running||starting)return;
  starting=true;
- if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){status('Camera ke liye HTTPS aur Chrome camera permission zaroori hai.');return}
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){starting=false;status('Camera ke liye HTTPS aur Chrome camera permission zaroori hai.');return}
  try{
   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});stream.getTracks().forEach(t=>t.stop());
   if(!window.Html5Qrcode)throw new Error('Scanner library load nahi hui.');
   $('reader').style.display='block';$('cameraActions').style.display='flex';$('scanBox').classList.add('camera-open');$('scanLabel').textContent='Camera ready — barcode scan karein';$('scanHint').textContent='Back camera is preferred';
-  $('reader').innerHTML='';scanner=new Html5Qrcode('reader',{verbose:false});
-  await scanner.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.min(Math.floor(w*.78),230),height:Math.min(Math.floor(h*.65),90)}),aspectRatio:1.6},recordScan,()=>{});
+  $('reader').innerHTML='';scanner=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODABAR,Html5QrcodeSupportedFormats.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+  await scanner.start({facingMode:'environment'},{fps:25,qrbox:(w,h)=>({width:Math.min(Math.floor(w*.96),280),height:Math.min(Math.floor(h*.82),125)}),aspectRatio:1.6,disableFlip:true,videoConstraints:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},advanced:[{focusMode:'continuous'}]}},recordScan,()=>{});
   running=true;status('Camera on. Barcode ko frame ke andar rakhein.');
  }catch(err){$('reader').style.display='none';$('cameraActions').style.display='none';$('scanBox').classList.remove('camera-open');$('scanLabel').textContent='Click here to Scan Shipments';$('scanHint').textContent='Tap to open camera and scan barcode';status('Camera open nahi hua. Chrome site settings mein Camera = Allow karein.');}finally{starting=false;}
 }
-async function stopCamera(){if(scanner&&running){try{await scanner.stop();await scanner.clear()}catch(e){}running=false}scanner=null;$('reader').style.display='none';$('cameraActions').style.display='none';$('scanBox').classList.remove('camera-open');$('scanLabel').textContent='Click here to Scan Shipments';$('scanHint').textContent='Pehle VL00 AWB, phir Packet ID scan karein';status('Camera closed.')}
+async function stopCamera(){if(scanner&&running){try{await scanner.stop();await scanner.clear()}catch(e){}running=false}scanner=null;$('reader').style.display='none';$('cameraActions').style.display='none';$('scanBox').classList.remove('camera-open');$('scanLabel').textContent='Click here to Scan Shipments';$('scanHint').textContent='Barcode ko frame ke andar seedha rakhein';status('Camera closed.')}
 $('scanBox').addEventListener('click',e=>{if(e.target.closest('button'))return;startCamera()});
 $('scanBox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();startCamera()}});
 $('stopCamera').addEventListener('click',stopCamera);
