@@ -55,7 +55,9 @@ async function recordScan(decoded){
  if(isScanned(code)){status('Already scanned AWB: '+code);return}
  const {error}=await sb.from('valmo_scans').insert({awb:code,packet_id:null,device_id:deviceId});
  if(error){status('Scan save nahi hua: '+error.message);return}
- await refresh();status('AWB scanned successfully: '+code+' | Packet ID ki zaroorat nahi hai.');
+ mode='scanned';
+ await refresh();
+ status('✓ Scanned mein add ho gaya: '+code);
 }
 async function startCamera(){
  if(running||starting)return;
