@@ -9,7 +9,7 @@
 <div class="counter"><span>Scanned Orders:</span><span><strong id="scannedCount">0</strong> <span id="totalCount">/ 0</span></span></div>
 <div class="scanbox" id="scanBox" role="button" tabindex="0" aria-label="Click here to Scan Shipments">
 <svg class="scanicon" viewBox="0 0 100 100" fill="none" stroke="#073765" stroke-width="7" stroke-linecap="square"><path d="M8 34V15Q8 8 15 8H34M66 8H85Q92 8 92 15V34M92 66V85Q92 92 85 92H66M34 92H15Q8 92 8 85V66"/><path d="M30 30V70M40 30V70M50 30V70M60 30V70M70 30V70" stroke-width="5"/></svg>
-<div class="scanlabel" id="scanLabel">Click here to Scan Shipments</div><small id="scanHint">Pehle VL00 AWB, phir Packet ID scan karein</small><div id="reader"></div><div class="adminrow" id="cameraActions" style="display:none"><button class="btn light" id="stopCamera" type="button">Close Camera</button></div>
+<div class="scanlabel" id="scanLabel">Click here to Scan Shipments</div><small id="scanHint">Sirf VL00 se shuru hone wala AWB scan karein</small><div id="reader"></div><div class="adminrow" id="cameraActions" style="display:none"><button class="btn light" id="stopCamera" type="button">Close Camera</button></div>
 </div>
 <div class="status" id="status" aria-live="polite">Ready to scan parcels.</div>
 <div class="tabs"><button class="tab active" id="pendingTab">Pending (0)</button><button class="tab" id="scannedTab">Scanned (0)</button></div>
@@ -51,18 +51,11 @@ async function refresh(){
 async function recordScan(decoded){
  const code=clean(decoded);if(!code)return;
  const now=Date.now();if(code===lastCode&&now-lastTime<1800)return;lastCode=code;lastTime=now;
- if(!pendingAwb){
-  if(!/^VL00/i.test(code)){status('Not Found: Sirf VL00 se shuru hone wala AWB scan karein.');return}
-  if(isScanned(code)){status('Already scanned AWB: '+code);return}
-  pendingAwb=code;status('AWB mil gaya: '+code+' | Ab Packet ID scan karein.');
-  $('scanLabel').textContent='AWB: '+code+' — Ab Packet ID scan karein';return;
- }
- if(code===pendingAwb){status('Ab AWB nahi, Packet ID scan karein.');return}
- const awbToSave=pendingAwb;
- const {error}=await sb.from('valmo_scans').insert({awb:awbToSave,packet_id:code,device_id:deviceId});
- if(error){status('Save nahi hua: '+error.message);return}
- pendingAwb='';$('scanLabel').textContent='AWB scan karein';
- await refresh();status('Success! AWB: '+awbToSave+' | Packet ID: '+code+' | Ab agla AWB scan karein.');
+ if(!/^VL00/i.test(code)){status('Not Found: Sirf VL00 se shuru hone wala AWB scan karein.');return}
+ if(isScanned(code)){status('Already scanned AWB: '+code);return}
+ const {error}=await sb.from('valmo_scans').insert({awb:code,packet_id:null,device_id:deviceId});
+ if(error){status('Scan save nahi hua: '+error.message);return}
+ await refresh();status('AWB scanned successfully: '+code+' | Packet ID ki zaroorat nahi hai.');
 }
 async function startCamera(){
  if(running||starting)return;
@@ -77,7 +70,7 @@ async function startCamera(){
   running=true;status('Camera on. Barcode ko frame ke andar rakhein.');
  }catch(err){$('reader').style.display='none';$('cameraActions').style.display='none';$('scanBox').classList.remove('camera-open');$('scanLabel').textContent='Click here to Scan Shipments';$('scanHint').textContent='Tap to open camera and scan barcode';status('Camera open nahi hua. Chrome site settings mein Camera = Allow karein.');}finally{starting=false;}
 }
-async function stopCamera(){if(scanner&&running){try{await scanner.stop();await scanner.clear()}catch(e){}running=false}scanner=null;$('reader').style.display='none';$('cameraActions').style.display='none';$('scanBox').classList.remove('camera-open');$('scanLabel').textContent=pendingAwb?('AWB: '+pendingAwb+' — Ab Packet ID scan karein'):'Click here to Scan Shipments';$('scanHint').textContent='Pehle VL00 AWB, phir Packet ID scan karein';status('Camera closed.')}
+async function stopCamera(){if(scanner&&running){try{await scanner.stop();await scanner.clear()}catch(e){}running=false}scanner=null;$('reader').style.display='none';$('cameraActions').style.display='none';$('scanBox').classList.remove('camera-open');$('scanLabel').textContent='Click here to Scan Shipments';$('scanHint').textContent='Pehle VL00 AWB, phir Packet ID scan karein';status('Camera closed.')}
 $('scanBox').addEventListener('click',e=>{if(e.target.closest('button'))return;startCamera()});
 $('scanBox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();startCamera()}});
 $('stopCamera').addEventListener('click',stopCamera);
