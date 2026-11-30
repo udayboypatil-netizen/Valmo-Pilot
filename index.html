@@ -69,8 +69,11 @@ async function startCamera(){
   if(!window.Html5Qrcode)throw new Error('Scanner library load nahi hui.');
   $('reader').style.display='block';$('cameraActions').style.display='flex';$('scanBox').classList.add('camera-open');$('scanLabel').textContent='Camera ready — barcode scan karein';$('scanHint').textContent='Back camera is preferred';
   $('reader').innerHTML='';scanner=new Html5Qrcode('reader',{verbose:false});
-  await scanner.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.min(w,280),height:Math.min(h,100)}),aspectRatio:1.6,disableFlip:true},recordScan,()=>{});
-  running=true;status('Camera on. Barcode ko frame ke andar rakhein.');
+  await scanner.start({facingMode:'environment'},{fps:30,qrbox:(w,h)=>({width:Math.min(Math.floor(w*.98),280),height:Math.min(Math.floor(h*.90),135)}),aspectRatio:1.6,disableFlip:true},recordScan,()=>{});
+  running=true;
+  const video=$('reader').querySelector('video');
+  if(video&&video.srcObject){const track=video.srcObject.getVideoTracks()[0];if(track){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}try{await track.applyConstraints({advanced:[{exposureMode:'continuous'}]})}catch(e){}}}
+  status('Fast scan mode on. Barcode ko camera ke saamne seedha rakhein.');
  }catch(err){$('reader').style.display='none';$('cameraActions').style.display='none';$('scanBox').classList.remove('camera-open');$('scanLabel').textContent='Click here to Scan Shipments';$('scanHint').textContent='Tap to open camera and scan barcode';status('Camera error: '+(err&&err.message?err.message:'Permission ya camera issue')+' — dobara try karein.');}finally{starting=false;}
 }
 async function stopCamera(){if(scanner&&running){try{await scanner.stop();await scanner.clear()}catch(e){}running=false}scanner=null;$('reader').style.display='none';$('cameraActions').style.display='none';$('scanBox').classList.remove('camera-open');$('scanLabel').textContent='Click here to Scan Shipments';$('scanHint').textContent='Barcode ko frame ke andar seedha rakhein';status('Camera closed.')}
