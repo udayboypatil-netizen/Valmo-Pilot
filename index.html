@@ -12,6 +12,7 @@
 <div class="scanlabel" id="scanLabel">Click here to Scan Shipments</div><small id="scanHint">Sirf VL00 se shuru hone wala AWB scan karein</small><div id="reader"></div><div class="adminrow" id="cameraActions" style="display:none"><button class="btn light" id="stopCamera" type="button">Close Camera</button></div>
 </div>
 <div class="status" id="status" aria-live="polite">Ready to scan parcels.</div>
+<div style="display:flex;gap:8px;margin:10px 0"><input id="manualAwb" type="text" inputmode="text" autocomplete="off" placeholder="Enter AWB manually (VL00...)" style="flex:1;min-width:0;border:1px solid #cbd5df;border-radius:10px;padding:13px;font-size:16px"><button class="btn primary" id="manualAdd" type="button" style="flex:0 0 auto">Add</button></div>
 <div class="tabs"><button class="tab active" id="pendingTab">Pending (0)</button><button class="tab" id="scannedTab">Scanned (0)</button></div>
 <div class="list" id="parcelList"><div class="empty">No pending AWB numbers. Add them from Admin Panel.</div></div>
 
@@ -76,6 +77,8 @@ async function stopCamera(){if(scanner&&running){try{await scanner.stop();await 
 $('scanBox').addEventListener('click',e=>{if(e.target.closest('button'))return;startCamera()});
 $('scanBox').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();startCamera()}});
 $('stopCamera').addEventListener('click',stopCamera);
+async function manualSubmit(){const field=$('manualAwb');const code=clean(field.value);if(!code){status('Pehle AWB number likhein.');field.focus();return}if(!/^VL00/i.test(code)){status('Not Found: Sirf VL00 se shuru hone wala AWB valid hai.');return}if(isScanned(code)){status('Already scanned AWB: '+code);field.select();return}const {error}=await sb.from('valmo_scans').insert({awb:code,packet_id:null,device_id:deviceId});if(error){status('AWB save nahi hua: '+error.message);return}field.value='';mode='scanned';await refresh();status('✓ Manually Scanned: '+code);}
+$('manualAdd').addEventListener('click',manualSubmit);$('manualAwb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();manualSubmit()}});
 $('pendingTab').addEventListener('click',()=>{mode='pending';render()});$('scannedTab').addEventListener('click',()=>{mode='scanned';render()});
 $('proceed').addEventListener('click',()=>{const pending=awbs.filter(x=>!isScanned(x)).length;status('Scanned: '+scans.length+' | Pending: '+pending+' | Total admin AWBs: '+awbs.length);mode='scanned';render()});
 window.addEventListener('pagehide',()=>{if(scanner&&running)scanner.stop().catch(()=>{})});
